@@ -210,7 +210,6 @@ fn substitute_template(template: &str, year: i32, day: u32, tests: &[Tests]) -> 
 
     let test_start_pattern = "***|begin test|***";
     let test_end_pattern = "***|end test|***";
-    dbg!(&template);
     let start_test_index = template
         .find(test_start_pattern)
         .expect("Not found start test pattern");
