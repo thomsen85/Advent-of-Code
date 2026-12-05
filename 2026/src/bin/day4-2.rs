@@ -1,4 +1,4 @@
-use std::{collections::VecDeque, time::Instant};
+use std::time::Instant;
 fn main() {
     let now = Instant::now();
     let res = solve(include_str!("../../inputs/day4.txt").trim());
@@ -7,76 +7,85 @@ fn main() {
     println!("Time used {elapsed:?}");
 }
 
-fn is_valid_seq(seq: &str, pattern: &str) -> bool {
-    pattern
-        .chars()
-        .cycle()
-        .zip(seq.chars())
-        .all(|(p, s)| s == '?' || s == p)
-}
-
-fn get_candidates(pattern: &str, next_char: char) -> Vec<String> {
-    const ALL_CHARS: [char; 6] = ['r', 'o', 'y', 'g', 'b', 'v'];
-
-    if next_char == '?' {
-        ALL_CHARS
-            .map(|possible| pattern.to_string() + &possible.to_string())
-            .to_vec()
-    } else {
-        vec![pattern.to_string() + &next_char.to_string()]
-    }
-}
-
 fn solve(input: &str) -> String {
-    let mut sum = 0;
     let input = input.replace("\n", "");
-    for sequence in input.lines() {
-        let mut patterns = VecDeque::from(get_candidates("", sequence.chars().next().unwrap()));
-        while let Some(pattern) = patterns.pop_front() {
-            println!("{}", pattern.len());
-            // dbg!(sequence, &pattern);
-            if is_valid_seq(sequence, &pattern) {
-                sum += dbg!(pattern.to_string()).len();
-                break;
+    let input = input.as_bytes();
+    for patttern_length in 1..input.len() {
+        let possible_pattern = &input[..patttern_length];
+
+        let mut wildcards = vec![None; patttern_length];
+
+        let mut is_valid = true;
+        for p in 0..input.len() {
+            if input[p] == b'?' {
+                continue;
             }
-            patterns.extend(get_candidates(
-                &pattern,
-                sequence.chars().nth(pattern.len()).unwrap(),
-            ));
+            let p_mod = p % patttern_length;
+
+            if possible_pattern[p_mod] == b'?' {
+                if let Some(already_assined_char) = wildcards[p_mod] {
+                    if already_assined_char != input[p] {
+                        is_valid = false;
+                        break;
+                    }
+                } else {
+                    wildcards[p_mod] = Some(input[p])
+                }
+            } else {
+                let must_match = possible_pattern[p_mod];
+                if input[p] != must_match {
+                    is_valid = false;
+                    break;
+                }
+            }
+        }
+
+        if is_valid {
+            return patttern_length.to_string();
         }
     }
-    sum.to_string()
+    "no ans".to_string()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    // #[test]
-    // fn test_1() {
-    //     let ti = "o??v???y";
-    //     assert_eq!(solve(ti), "5".to_string());
-    // }
-    //
-    // #[test]
-    // fn test_2() {
-    //     let ti = "??bg?v??";
-    //     assert_eq!(solve(ti), "4".to_string());
-    // }
-    //
-    // #[test]
-    // fn test_3() {
-    //     let ti = "rgbrgbrgbr";
-    //     assert_eq!(solve(ti), "3".to_string());
-    // }
-    //
     #[test]
-    fn test_is_valid_seq_1() {
-        assert!(is_valid_seq("??bg?v??", "bvbg"))
+    fn test_1() {
+        let ti = "o??v???y";
+        assert_eq!(solve(ti), "5".to_string());
     }
 
     #[test]
-    fn test_is_valid_seq_2() {
-        assert!(is_valid_seq("b?", "b"))
+    fn test_2() {
+        let ti = "??bg?v??";
+        assert_eq!(solve(ti), "4".to_string());
+    }
+
+    #[test]
+    fn test_3() {
+        let ti = "rgbrgbrgbr";
+        assert_eq!(solve(ti), "3".to_string());
+    }
+
+    #[test]
+    fn test_4() {
+        let ti = "rro??
+?g
+?g???
+??r?????
+??g?
+??
+yy?v?o
+???v
+b?g??
+?y??v?or
+????r?o
+??
+?????
+?r??v?r";
+
+        assert_eq!(solve(ti), "16");
     }
 }
