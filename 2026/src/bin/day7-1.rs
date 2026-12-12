@@ -1,0 +1,122 @@
+use common::datastructs::vec2::Vec2;
+use nom::{
+    IResult,
+    branch::alt,
+    bytes::complete::tag,
+    character::complete::{alpha1, multispace0, multispace1, newline, space0, space1},
+    combinator::map,
+    multi::separated_list1,
+    sequence::{delimited, preceded, separated_pair, tuple},
+};
+use std::{collections::HashMap, time::Instant};
+// For number types
+use nom::character::complete as cnom;
+
+fn main() {
+    let now = Instant::now();
+    let res = solve(include_str!("../../inputs/day7.txt"));
+    let elapsed = now.elapsed();
+    dbg!(res);
+    println!("Time used {elapsed:?}");
+}
+
+fn solve(input: &str) -> String {
+    let input_lines = parse(input).unwrap().1;
+    let mut lines_parsed = vec![false; input_lines.len()];
+    let mut coords = HashMap::new();
+
+    while !coords.contains_key("SHOVEL") {
+        for (line, is_parsed) in input_lines.iter().zip(lines_parsed.iter_mut()) {
+            if *is_parsed {
+                continue;
+            }
+            match *line {
+                LineType::CharAt(a, vec2) => {
+                    coords.insert(a, vec2);
+                    *is_parsed = true;
+                }
+                LineType::CharRelativeToChar(a, b, vec2) => {
+                    if let Some(&base) = coords.get(b) {
+                        coords.insert(a, base + vec2);
+                        *is_parsed = true
+                    }
+                }
+                LineType::CharBetweenCharAndChar(a, b, c) => {
+                    if let Some(&base_b) = coords.get(b)
+                        && let Some(&base_c) = coords.get(c)
+                    {
+                        coords.insert(a, (base_b + base_c) / 2);
+                        *is_parsed = true;
+                    }
+                }
+            };
+        }
+    }
+
+    let c = coords.get("SHOVEL").unwrap();
+    format!("{},{}", c.x, c.y)
+}
+
+#[derive(Debug)]
+enum LineType<'a> {
+    CharAt(&'a str, Vec2),
+    CharRelativeToChar(&'a str, &'a str, Vec2),
+    CharBetweenCharAndChar(&'a str, &'a str, &'a str),
+}
+fn parse(input: &str) -> IResult<&str, Vec<LineType>> {
+    use LineType::*;
+    separated_list1(
+        newline,
+        alt((
+            // is at
+            map(
+                tuple((
+                    alpha1,
+                    preceded(
+                        tag(" is at "),
+                        separated_pair(cnom::i32, tag(","), cnom::i32),
+                    ),
+                )),
+                |(c, (x, y))| CharAt(c, Vec2::new(x, y)),
+            ),
+            // is between
+            map(
+                tuple((
+                    alpha1,
+                    preceded(
+                        tag(" is between "),
+                        separated_pair(alpha1, tag(" and "), alpha1),
+                    ),
+                )),
+                |(a, (b, c))| CharBetweenCharAndChar(a, b, c),
+            ),
+            // is coord from
+            map(
+                tuple((
+                    alpha1,
+                    preceded(tag(" is "), separated_pair(cnom::i32, tag(","), cnom::i32)),
+                    preceded(tag(" from "), alpha1),
+                )),
+                |(a, (x, y), c)| CharRelativeToChar(a, c, Vec2::new(x, y)),
+            ),
+        )),
+    )(input)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_1() {
+        let ti = "A is at 10606,13707
+B is +17,-161 from A
+C is -91,+60 from D
+E is at 10379,13888
+G is +0,-0 from H
+SHOVEL is between F and C
+F is at 9960,13817
+D is between E and B";
+        assert_eq!(solve(ti), "10185,13797".to_string());
+    }
+}
