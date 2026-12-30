@@ -44,6 +44,7 @@
               gcc
               gdb
               clang-tools
+              z3
             ];
           };
         }

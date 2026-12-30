@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+z3 = "0.25.0"
 itertools = "0.14.0"
 glam = "0.30.9"
 indicatif = { version = "0.18.3", features = ["rayon"] }
@@ -14,4 +15,3 @@ num = "0.4.3"
 # ndarray-linalg = { version = "0.16.0", features = ["openblas-static"] }
 ndarray = "0.15.6"
 petgraph = "0.6.5"
-good_lp = { version = "*", features = ["microlp"], default-features = false }

@@ -76,6 +76,14 @@ fn solve(input: &str) -> String {
                             _ => panic!("Yieks"),
                         };
                         solved_instructions.insert(opposite, (base_b + base_c) / 2);
+                    } else if let Some(base_a) = coords.get(a) {
+                        if let Some(base_b) = coords.get(b) {
+                            coords.insert(c, (*base_a * 2) - *base_b);
+                            *is_parsed = true;
+                        } else if let Some(base_c) = coords.get(c) {
+                            coords.insert(b, (*base_a * 2) - *base_c);
+                            *is_parsed = true;
+                        }
                     }
                 }
             };
@@ -83,7 +91,56 @@ fn solve(input: &str) -> String {
 
         let solved_amount = lines_parsed.iter().filter(|a| **a).count();
         if last_round_solved_amount == solved_amount {
-            panic!("No improvement :(")
+            for (_a, b) in lines_parsed
+                .iter()
+                .zip(input_lines.clone())
+                .filter(|(a, _b)| !**a)
+            {
+                println!("{:?}", b);
+            }
+
+            println!("TEST MERMAID OUTPUT:");
+            println!("flowchart TD");
+
+            for (_a, b) in lines_parsed.iter().zip(input_lines).filter(|(a, _b)| !**a) {
+                let o = match b {
+                    LineType::CharAt(_, _) => todo!(),
+                    LineType::CharRelativeToChar(a, b, vec2) => {
+                        format!(
+                            "{}{} -->|\"{:?}\"| {}",
+                            b,
+                            coords
+                                .get(b)
+                                .map(|_c| format!("(({}))", b))
+                                .unwrap_or_default(),
+                            vec2,
+                            a
+                        )
+                    }
+                    LineType::CharBetweenCharAndChar(a, b, c) => {
+                        format!(
+                            "{}{} --> {}\n{}{} --> {}",
+                            b,
+                            coords
+                                .get(b)
+                                .map(|_c| format!("(({}))", b))
+                                .unwrap_or_default(),
+                            a,
+                            c,
+                            coords
+                                .get(c)
+                                .map(|_c| format!("(({}))", c))
+                                .unwrap_or_default(),
+                            a
+                        )
+                    }
+                };
+                println!("{}", o);
+            }
+            println!("-------------");
+
+            println!("{:?}", coords);
+            panic!("No improvement :(");
         }
         println!("{}", solved_amount);
         last_round_solved_amount = solved_amount
